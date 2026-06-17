@@ -1,0 +1,6 @@
+{
+  "name": "GastosApp",
+  "description": "Aplicación móvil offline-first para gestión personal de finanzas con sincronización automática y tracking de mesadas",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

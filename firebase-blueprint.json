@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Category for tracking variable or fixed expenses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Uniquely identifies this category" },
+        "user_id": { "type": "string", "description": "UID of the owner" },
+        "nombre": { "type": "string", "description": "Category name" },
+        "icono": { "type": "string", "description": "Icon identifier from lucide" },
+        "color": { "type": "string", "description": "Hex color code" },
+        "presupuesto": { "type": "number", "description": "Optional maximum limit of budget allocation" },
+        "activo": { "type": "boolean", "description": "Enablement status flag" },
+        "tipo": { "type": "string", "enum": ["variable", "fija", "ahorro"], "description": "Category category classification type" },
+        "gastos": { "type": "array", "description": "List of sub-expense tags" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user_id", "nombre", "icono", "color", "activo", "tipo"]
+    },
+    "Account": {
+      "title": "Account",
+      "description": "Financial asset tracking / cash source",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "kind": { "type": "string", "enum": ["mesada", "salario", "otro"] },
+        "monto": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly", "once"] },
+        "activo": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user_id", "nombre", "kind", "monto", "frequency", "activo"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Record of a physical expense or income",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "category_id": { "type": "string" },
+        "account_id": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["expense", "income"] },
+        "monto": { "type": "number" },
+        "moneda": { "type": "string" },
+        "occurred_at": { "type": "string", "format": "date-time" },
+        "nota": { "type": "string" },
+        "gasto_item": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user_id", "tipo", "monto", "moneda", "occurred_at"]
+    },
+    "RecurrentMovement": {
+      "title": "RecurrentMovement",
+      "description": "Anticipated recurrent cash flow or allowance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "account_id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "monto": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "days_of_week": { "type": "array" },
+        "day_of_month": { "type": "number" },
+        "activo": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user_id", "nombre", "monto", "frequency", "activo"]
+    },
+    "MesadaLog": {
+      "title": "MesadaLog",
+      "description": "Log verifying payment checkins for recurrent items",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "recurrent_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string", "enum": ["expected", "received", "missed"] },
+        "monto": { "type": "number" },
+        "nota": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recurrent_id", "user_id", "date", "status", "monto"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "User defined categories"
+    },
+    "/accounts/{accountId}": {
+      "schema": "Account",
+      "description": "User asset accounts"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User financial transactions"
+    },
+    "/recurrent_movements/{recurrentId}": {
+      "schema": "RecurrentMovement",
+      "description": "Allowance matching rules"
+    },
+    "/mesada_log/{logId}": {
+      "schema": "MesadaLog",
+      "description": "Allowance history checkmarks"
+    }
+  }
+}

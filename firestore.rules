@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE HARDENED GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function docOwner(data) {
+      return isSignedIn() && data.user_id == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    
+    function isValidCategory(data) {
+      return data.id is string &&
+             data.user_id == request.auth.uid &&
+             data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 100 &&
+             data.icono is string && data.icono.size() <= 100 &&
+             data.color is string && data.color.size() <= 32 &&
+             data.activo is bool &&
+             data.tipo in ['variable', 'fija', 'ahorro'] &&
+             (!('presupuesto' in data) || data.presupuesto == null || data.presupuesto is number) &&
+             (!('gastos' in data) || data.gastos is list);
+    }
+
+    function isValidAccount(data) {
+      return data.id is string &&
+             data.user_id == request.auth.uid &&
+             data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 100 &&
+             data.kind in ['mesada', 'salario', 'otro'] &&
+             data.monto is number &&
+             data.frequency in ['daily', 'weekly', 'monthly', 'once'] &&
+             data.activo is bool;
+    }
+
+    function isValidTransaction(data) {
+      return data.id is string &&
+             data.user_id == request.auth.uid &&
+             data.tipo in ['expense', 'income'] &&
+             data.monto is number &&
+             data.moneda is string &&
+             data.occurred_at is string &&
+             (!('category_id' in data) || data.category_id == null || data.category_id is string) &&
+             (!('account_id' in data) || data.account_id == null || data.account_id is string) &&
+             (!('nota' in data) || data.nota == null || data.nota is string) &&
+             (!('gasto_item' in data) || data.gasto_item == null || data.gasto_item is string);
+    }
+
+    function isValidRecurrentMovement(data) {
+      return data.id is string &&
+             data.user_id == request.auth.uid &&
+             data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 100 &&
+             data.monto is number &&
+             data.frequency in ['daily', 'weekly', 'monthly'] &&
+             data.activo is bool &&
+             (!('days_of_week' in data) || data.days_of_week is list) &&
+             (!('day_of_month' in data) || data.day_of_month is number) &&
+             (!('account_id' in data) || data.account_id == null || data.account_id is string);
+    }
+
+    function isValidMesadaLog(data) {
+      return data.id is string &&
+             data.user_id == request.auth.uid &&
+             data.recurrent_id is string &&
+             data.date is string &&
+             data.status in ['expected', 'received', 'missed'] &&
+             data.monto is number &&
+             (!('nota' in data) || data.nota == null || data.nota is string);
+    }
+
+    // --- CORES MATCH BLOCKS ---
+
+    match /categories/{categoryId} {
+      allow list, get: if isSignedIn() && (existing() == null || docOwner(existing()));
+      allow create: if isSignedIn() && isValidId(categoryId) && isValidCategory(incoming());
+      allow update: if isSignedIn() && docOwner(existing()) && isValidCategory(incoming()) && incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && docOwner(existing());
+    }
+
+    match /accounts/{accountId} {
+      allow list, get: if isSignedIn() && (existing() == null || docOwner(existing()));
+      allow create: if isSignedIn() && isValidId(accountId) && isValidAccount(incoming());
+      allow update: if isSignedIn() && docOwner(existing()) && isValidAccount(incoming()) && incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && docOwner(existing());
+    }
+
+    match /transactions/{transactionId} {
+      allow list, get: if isSignedIn() && (existing() == null || docOwner(existing()));
+      allow create: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming());
+      allow update: if isSignedIn() && docOwner(existing()) && isValidTransaction(incoming()) && incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && docOwner(existing());
+    }
+
+    match /recurrent_movements/{recurrentId} {
+      allow list, get: if isSignedIn() && (existing() == null || docOwner(existing()));
+      allow create: if isSignedIn() && isValidId(recurrentId) && isValidRecurrentMovement(incoming());
+      allow update: if isSignedIn() && docOwner(existing()) && isValidRecurrentMovement(incoming()) && incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && docOwner(existing());
+    }
+
+    match /mesada_log/{logId} {
+      allow list, get: if isSignedIn() && (existing() == null || docOwner(existing()));
+      allow create: if isSignedIn() && isValidId(logId) && isValidMesadaLog(incoming());
+      allow update: if isSignedIn() && docOwner(existing()) && isValidMesadaLog(incoming()) && incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && docOwner(existing());
+    }
+
+  }
+}
